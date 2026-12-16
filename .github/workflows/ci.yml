@@ -33,6 +33,7 @@ jobs:
   fred-py:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.11", "3.12", "3.13", "3.14"]
     defaults:
@@ -46,8 +47,10 @@ jobs:
   fred-py-native:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        python: ["3.11", "3.14"]
     defaults:
       run:
         working-directory: fred-py
@@ -57,9 +60,26 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
       - run: rustup default ${{ env.RUST_TOOLCHAIN }}
-      - run: uv run --extra native pytest
+      - run: uv run --python ${{ matrix.python }} --extra native pytest
 
   fred-js:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    defaults:
+      run:
+        working-directory: fred-js
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+
+  fred-js-runtimes:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -69,12 +89,33 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: denoland/setup-deno@v2.0.5
+      - uses: oven-sh/setup-bun@v2.2.0
       - run: npm ci
-      - run: npm test
+      - run: deno test -A --no-check test/
+      - run: bun test test/
+      - run: npm run test:browser -- google-chrome
+      - run: npm run test:browser -- firefox
+      - name: Compare with fred-ref on generated documents
+        run: uv run --project ../fred-ref --with hypothesis pytest test/differential.py
+      - run: npm run build
+      # The oldest Node the package supports cannot run the TypeScript tests.
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 20.19
+      - run: |
+          node -e "
+            import('fred-format').then(({ default: FRED }) => {
+              const text = FRED.stringify(FRED.parse('{a: .B d: 2026-01-02}'))
+              if (text !== '{a:.B,d:2026-01-02}') throw new Error(text)
+            })
+          "
 
   fred-rs:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         features: ["", "num-bigint", "128bit,approx-number-parsing", "big-int-as-float"]
     defaults:
