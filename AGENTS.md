@@ -26,6 +26,7 @@ Each implementation is its own project; run its commands from its folder.
 - `fred-js/`: `npm ci`, then `npm test` (type check, shared suites and unit
   tests). `uv run --project ../fred-ref --with hypothesis pytest
   test/differential.py` compares it with `fred-ref` on generated documents.
+  `npm run test:browser [-- firefox]` runs the shared suites in a browser.
 - `fred-rs/`: `RUSTC_WRAPPER= cargo test --release` (`RUSTC_WRAPPER=` skips
   sccache, which the sandbox blocks). `./fetch-corpus.sh` downloads the
   benchmark corpus into `fred-rs/data/` before `cargo bench`.

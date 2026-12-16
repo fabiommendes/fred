@@ -22,7 +22,7 @@ export function toEnvelope (value: any): string {
         return `{"$datetime":"${value}"}`
     }
     if (value instanceof Uint8Array) {
-        return `{"$bytes":"${Buffer.from(value).toString('base64')}"}`
+        return `{"$bytes":"${btoa(String.fromCharCode(...value))}"}`
     }
     if (typeof value === 'bigint') {
         return String(value)
