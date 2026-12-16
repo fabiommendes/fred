@@ -12,13 +12,15 @@ use pyo3::types::{
 };
 use pyo3::{PyTypeInfo, ffi, intern, prelude::*};
 
-use simd_json::fred::base64_encode;
+use fred_format::fred::base64_encode;
 
 use crate::decode::TAG;
 
 /// Limit of nested containers, tags and `default` calls: the encoder is
-/// recursive, and must not overflow the stack of a small thread.
-const MAX_DEPTH: usize = 1024;
+/// recursive, and must not overflow the stack of a small thread. A level
+/// takes up to 560 bytes (a tag, in Python 3.11), and threads have 512 KB
+/// on macOS.
+const MAX_DEPTH: usize = 512;
 
 /// Functions of `fred.encoder`.
 static SCALARSTR: PyOnceLock<Py<PyAny>> = PyOnceLock::new();

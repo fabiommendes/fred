@@ -2,6 +2,8 @@
 //! any document not handled here, valid or not; `fred-py` then decodes the
 //! document itself.
 
+use fred_format::fred::{Date, DateTime, Time};
+use fred_format::{Buffers, INPUT_PADDING, Node, StaticNode, Tape};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
@@ -9,11 +11,11 @@ use pyo3::types::{
     PyByteArray, PyBytes, PyDate, PyDateTime, PyDelta, PyDict, PyFloat, PyInt, PyList, PyNone,
     PyString, PyTime, PyType, PyTzInfo,
 };
-use simd_json::fred::{Date, DateTime, Time};
-use simd_json::{Buffers, INPUT_PADDING, Node, StaticNode, Tape};
 
-/// Limit of nested containers and tags: building the values is recursive.
-const MAX_DEPTH: usize = 1024;
+/// Limit of nested containers and tags: building the values is recursive,
+/// and a level takes up to 700 bytes of the stack (an object, in Python
+/// 3.11). Threads have 512 KB on macOS.
+const MAX_DEPTH: usize = 512;
 
 /// Keys longer than this are not worth caching.
 const MAX_CACHED_KEY: usize = 32;
@@ -230,7 +232,7 @@ pub fn loads<'py>(s: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
     let mut tape = Tape::null();
     py.detach(|| {
         let mut buffers = Buffers::with_max_depth(len, MAX_DEPTH);
-        simd_json::fill_tape_padded(&mut input, len, &mut buffers, &mut tape)
+        fred_format::fill_tape_padded(&mut input, len, &mut buffers, &mut tape)
     })
     .map_err(|_| unsupported("invalid or unsupported document"))?;
     let mut builder = Builder {
