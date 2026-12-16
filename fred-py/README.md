@@ -26,8 +26,8 @@ the arguments of their `json` counterparts. `FredDecodeError` is a
 `loads`, `dumps` and `dump` use by themselves, about 30 times faster. The
 results are the same, with these differences:
 
-- Nesting is limited to 1024 levels in `dumps`, whatever Python's
-  recursion limit is. `loads` reads up to 1024 levels natively and leaves
+- Nesting is limited to 512 levels in `dumps`, whatever Python's
+  recursion limit is. `loads` reads up to 512 levels natively and leaves
   deeper documents to pure Python.
 - `dump` builds the whole text before it writes to the file.
 

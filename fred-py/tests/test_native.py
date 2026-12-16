@@ -132,6 +132,31 @@ def test_deep_nesting_in_a_small_stack(text):
     assert errors
 
 
+# Regression (fred-py, 2026-12-16): the deepest documents the native decoder
+# accepted overflowed the stack of a thread with 512 KB.
+@pytest.mark.parametrize("text", [
+    "[" * 512 + "]" * 512, "a " * 512 + "1", "{a:" * 512 + "1" + "}" * 512,
+    "a(b=" * 256 + "1" + ") 1" * 256,
+])
+def test_the_deepest_documents_fit_in_a_small_stack(text):
+    results = []
+
+    def run():
+        value = decoder.native_loads(text)
+        results.append(fred.dumps(value, check_circular=False))
+
+    old = threading.stack_size(512 * 1024)
+    try:
+        thread = threading.Thread(target=run)
+        thread.start()
+        thread.join()
+    finally:
+        threading.stack_size(old)
+    assert results
+    with pytest.raises(ValueError):
+        decoder.native_loads(f"[{text}]")
+
+
 def test_records_share_their_keys():
     a, b = decoder.native_loads("[{name: 1} {name: 2}]")
     assert next(iter(a)) is next(iter(b))

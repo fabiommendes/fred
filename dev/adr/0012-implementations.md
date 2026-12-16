@@ -82,7 +82,7 @@ imported as `_fred_native`.
 - `loads` of the binding returns the value or raises `ValueError`, without
   saying why. `fred-py` then decodes the document in pure Python, which
   gives the error with its position, or the value the binding does not
-  handle: floats that overflow, lone surrogates, nesting deeper than 1024
+  handle: floats that overflow, lone surrogates, nesting deeper than 512
   (and integers beyond 64 bits, until ADR 0014). Such a document, valid or not, pays for both.
 - Hooks and subclasses of `FredDecoder` use pure Python.
 - Two Cargo features of `fred-rs` exist for the binding, as the tape had
@@ -101,9 +101,10 @@ The encoder has no fallback: encoding again in pure Python would call the
 user's `default` function twice. So it implements every option of
 `FredEncoder`, and calls the functions of `fred.encoder` for what is rare
 (`Decimal`, offsets other than UTC, lone surrogates). It does not depend on
-`fred-rs`, except for base64. The limit of 1024 nested levels is the one
+`fred-rs`, except for base64. The limit of 512 nested levels is the one
 difference from pure Python: the encoder is recursive and must not
-overflow the stack. 60,000 generated pairs of value and options gave the
+overflow the stack. It is the limit of `loads` too: 1024 levels, the
+first limit of both, took up to 700 KB, and a thread has 512 KB on macOS. 60,000 generated pairs of value and options gave the
 same text or the same error.
 
 Speed of `dumps` on the same corpus: 2.8 times the `json` module with its

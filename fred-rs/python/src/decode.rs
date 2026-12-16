@@ -12,8 +12,10 @@ use pyo3::types::{
     PyString, PyTime, PyType, PyTzInfo,
 };
 
-/// Limit of nested containers and tags: building the values is recursive.
-const MAX_DEPTH: usize = 1024;
+/// Limit of nested containers and tags: building the values is recursive,
+/// and a level takes up to 700 bytes of the stack (an object, in Python
+/// 3.11). Threads have 512 KB on macOS.
+const MAX_DEPTH: usize = 512;
 
 /// Keys longer than this are not worth caching.
 const MAX_CACHED_KEY: usize = 32;
